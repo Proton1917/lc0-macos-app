@@ -29,9 +29,8 @@ swiftc \
 
 cp "$ROOT_DIR/Info.plist" "$APP_DIR/Contents/Info.plist"
 
-REPO_ROOT="$(cd "$ROOT_DIR/.." && pwd)"
-LC0_BIN="$REPO_ROOT/build/release/lc0"
-WEIGHTS="$REPO_ROOT/weights/BT4-332.pb"
+LC0_BIN="$ROOT_DIR/bin/lc0"
+WEIGHTS="$ROOT_DIR/weights/BT4-332.pb"
 
 if [[ ! -f "$LC0_BIN" ]]; then
   echo "缺少 lc0：$LC0_BIN"
