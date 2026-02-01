@@ -29,8 +29,16 @@ swiftc \
 
 cp "$ROOT_DIR/Info.plist" "$APP_DIR/Contents/Info.plist"
 
-LC0_BIN="$ROOT_DIR/bin/lc0"
-WEIGHTS="$ROOT_DIR/weights/BT4-332.pb"
+LC0_BIN="${LC0_BIN:-$ROOT_DIR/bin/lc0}"
+WEIGHTS="${WEIGHTS:-$ROOT_DIR/weights/BT4-332.pb}"
+
+if [[ ! -f "$LC0_BIN" && -f "$ROOT_DIR/../build/release/lc0" ]]; then
+  LC0_BIN="$ROOT_DIR/../build/release/lc0"
+fi
+
+if [[ ! -f "$WEIGHTS" && -f "$ROOT_DIR/../weights/BT4-332.pb" ]]; then
+  WEIGHTS="$ROOT_DIR/../weights/BT4-332.pb"
+fi
 
 if [[ ! -f "$LC0_BIN" ]]; then
   echo "缺少 lc0：$LC0_BIN"
@@ -45,6 +53,11 @@ fi
 cp "$LC0_BIN" "$RES_DIR/lc0"
 chmod +x "$RES_DIR/lc0"
 cp "$WEIGHTS" "$RES_DIR/weights/BT4-332.pb"
+
+if [[ ! -f "$RES_DIR/lc0" || ! -f "$RES_DIR/weights/BT4-332.pb" ]]; then
+  echo "资源打包失败：$RES_DIR"
+  exit 1
+fi
 
 # Copy app icon
 if [[ -f "$ROOT_DIR/AppIcon.icns" ]]; then
