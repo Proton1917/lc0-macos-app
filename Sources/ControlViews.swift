@@ -312,9 +312,11 @@ class SetupControlsView: NSView {
     private let enabledToggle = NSSwitch()
     private let turnSegment = NSSegmentedControl(labels: ["白方", "黑方"], trackingMode: .selectOne, target: nil, action: nil)
     private let colorSegment = NSSegmentedControl(labels: ["白子", "黑子"], trackingMode: .selectOne, target: nil, action: nil)
+    private let pieceSegment = NSSegmentedControl(labels: ["兵", "马", "象", "车", "后", "王", "清"], trackingMode: .selectOne, target: nil, action: nil)
     private let clearButton = NSButton(title: "清空棋盘", target: nil, action: nil)
     private let resetButton = NSButton(title: "起始局面", target: nil, action: nil)
     private let statusLabel = NSTextField(wrappingLabelWithString: "")
+    private let pieceOptions: [PieceType?] = [.pawn, .knight, .bishop, .rook, .queen, .king, nil]
 
     init(viewModel: GameViewModel, usesGlass: Bool = false) {
         self.viewModel = viewModel
@@ -351,6 +353,11 @@ class SetupControlsView: NSView {
         colorSegment.target = self
         colorSegment.action = #selector(colorChanged)
 
+        pieceSegment.selectedSegment = 0
+        pieceSegment.segmentStyle = .rounded
+        pieceSegment.target = self
+        pieceSegment.action = #selector(pieceChanged)
+
         clearButton.bezelStyle = .rounded
         clearButton.target = self
         clearButton.action = #selector(clearBoard)
@@ -383,6 +390,10 @@ class SetupControlsView: NSView {
         colorLabel.font = NSFont.systemFont(ofSize: 12)
         colorLabel.textColor = palette.textSecondary
 
+        let pieceLabel = NSTextField(labelWithString: "棋子：")
+        pieceLabel.font = NSFont.systemFont(ofSize: 12)
+        pieceLabel.textColor = palette.textSecondary
+
         // Layout
         let enableRow = NSStackView(views: [enableLabel, enabledToggle])
         enableRow.spacing = 8
@@ -395,6 +406,7 @@ class SetupControlsView: NSView {
             enableRow,
             turnLabel, turnSegment,
             colorLabel, colorSegment,
+            pieceLabel, pieceSegment,
             buttonStack,
             statusLabel
         ])
@@ -422,6 +434,7 @@ class SetupControlsView: NSView {
                 self?.enabledToggle.state = enabled ? .on : .off
                 self?.turnSegment.isEnabled = enabled
                 self?.colorSegment.isEnabled = enabled
+                self?.pieceSegment.isEnabled = enabled
                 self?.clearButton.isEnabled = enabled
             }
             .store(in: &cancellables)
@@ -437,6 +450,18 @@ class SetupControlsView: NSView {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] color in
                 self?.colorSegment.selectedSegment = color == .white ? 0 : 1
+            }
+            .store(in: &cancellables)
+
+        vm.$setupSelectedType
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] selected in
+                guard let self else { return }
+                if let index = self.pieceOptions.firstIndex(where: { $0 == selected }) {
+                    self.pieceSegment.selectedSegment = index
+                } else {
+                    self.pieceSegment.selectedSegment = -1
+                }
             }
             .store(in: &cancellables)
 
@@ -465,6 +490,12 @@ class SetupControlsView: NSView {
 
     @objc private func colorChanged() {
         viewModel?.setupColor = colorSegment.selectedSegment == 0 ? .white : .black
+    }
+
+    @objc private func pieceChanged() {
+        let index = pieceSegment.selectedSegment
+        guard index >= 0 && index < pieceOptions.count else { return }
+        viewModel?.setSetupPieceType(pieceOptions[index])
     }
 
     @objc private func clearBoard() {

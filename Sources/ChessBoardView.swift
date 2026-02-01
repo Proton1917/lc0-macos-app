@@ -501,7 +501,12 @@ class ChessBoardView: NSView {
 
     // MARK: - Mouse Events
 
+    override var acceptsFirstResponder: Bool {
+        true
+    }
+
     override func mouseDown(with event: NSEvent) {
+        window?.makeFirstResponder(self)
         let point = convert(event.locationInWindow, from: nil)
         guard let square = squareFromPoint(point) else { return }
         guard let vm = viewModel else { return }
@@ -516,7 +521,8 @@ class ChessBoardView: NSView {
             }
         }
 
-        vm.handleSquareClick(row: square.row, col: square.col)
+        let isCommandDown = event.modifierFlags.contains(.command)
+        vm.handleSquareClick(row: square.row, col: square.col, isCommandDown: isCommandDown)
         needsDisplay = true
     }
 
@@ -574,6 +580,22 @@ class ChessBoardView: NSView {
 
     override func mouseExited(with event: NSEvent) {
         NSCursor.arrow.set()
+    }
+
+    override func keyDown(with event: NSEvent) {
+        guard let vm = viewModel else {
+            super.keyDown(with: event)
+            return
+        }
+        let isCommandDown = event.modifierFlags.contains(.command)
+        let isDelete = event.keyCode == 51 || event.keyCode == 117
+        if isCommandDown, isDelete, vm.setupEnabled, let selected = vm.selectedSquare {
+            vm.clearSetupSquare(row: selected.row, col: selected.col)
+            vm.clearSetupSelection()
+            needsDisplay = true
+            return
+        }
+        super.keyDown(with: event)
     }
 
     private func canHumanMove() -> Bool {

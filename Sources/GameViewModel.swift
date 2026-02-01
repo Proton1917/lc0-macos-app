@@ -178,8 +178,17 @@ final class GameViewModel: ObservableObject {
         return Square(row: displayRow, col: displayCol)
     }
 
-    func handleSquareClick(row: Int, col: Int) {
+    func handleSquareClick(row: Int, col: Int, isCommandDown: Bool) {
         if setupEnabled {
+            if isCommandDown || setupSelectedType == nil {
+                if game.pieceAt(row: row, col: col) != nil {
+                    selectedSquare = Square(row: row, col: col)
+                } else {
+                    selectedSquare = nil
+                }
+                legalMoves = []
+                return
+            }
             placeSetupPiece(row: row, col: col)
             return
         }
@@ -205,6 +214,11 @@ final class GameViewModel: ObservableObject {
             legalMoves = []
             resetMoveEvalStatus()
         }
+    }
+
+    func clearSetupSelection() {
+        selectedSquare = nil
+        legalMoves = []
     }
 
     func handleSquareHover(row: Int, col: Int, isHovering: Bool) {
@@ -291,6 +305,11 @@ final class GameViewModel: ObservableObject {
     }
 
     func placeSetupPiece(row: Int, col: Int) {
+        if setupSelectedType == nil {
+            game.setPiece(nil, row: row, col: col)
+            game.applySetupState(isSetupMode: setupEnabled)
+            return
+        }
         let piece = setupPieceForPlacement()
         game.setPiece(piece, row: row, col: col)
         game.applySetupState(isSetupMode: setupEnabled)
